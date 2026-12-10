@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Empréstimo · R$ 12.000</title>
+<style>
+:root {
+  --bg: #ffffff; --bg-card: #ffffff; --bg-subtle: #f9f9f9; --bg-muted: #eeeeee;
+  --border: #d4d4d4; --text: #000000; --btn-bg: #000000; --btn-text: #ffffff;
+}
+[data-theme="dark"] {
+  --bg: #000000; --bg-card: #000000; --bg-subtle: #0a0a0a; --bg-muted: #1a1a1a;
+  --border: #333333; --text: #ffffff; --btn-bg: #ffffff; --btn-text: #000000;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); padding: 40px 20px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 1, 'cv11' 1;
+  transition: background 0.3s, color 0.3s;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+
+header { margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
+.title-group h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.04em; margin-bottom: 10px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 0.85rem; color: var(--text); }
+.meta strong { font-weight: 700; }
+
+.date-card, .amort-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px;
+}
+.date-card { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.date-card label { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 220px; }
+.lbl { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--text); }
+small { font-size: 0.75rem; color: var(--text); font-weight: 500; margin-top: 2px; opacity: 0.8; }
+input[type="date"], input[type="number"] {
+  background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; font-family: inherit; font-size: 0.95rem; color: var(--text); font-weight: 600; width: 100%;
+}
+input[type="date"]:focus, input[type="number"]:focus { outline: none; border-color: var(--text); }
+.date-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+button {
+  background: var(--btn-bg); color: var(--btn-text); border: none;
+  padding: 10px 16px; border-radius: 10px; cursor: pointer;
+  font-weight: 700; font-family: inherit; font-size: 0.85rem;
+  transition: opacity 0.15s; white-space: nowrap;
+}
+button:hover { opacity: 0.8; }
+button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+button.ghost:hover { background: var(--bg-muted); opacity: 1; }
+button.apply-btn { border-radius: 0 10px 10px 0; margin-left: -1px; border: 1px solid var(--btn-bg); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 20px; }
+.card { background: var(--bg-card); padding: 18px 20px; }
+.card-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.card-value { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+
+.progress-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+.progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.85rem; font-weight: 600; }
+.progress-bar { height: 8px; background: var(--bg-muted); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--text); width: 0%; } /* Removida a transição para evitar falsa sensação de travamento */
+.progress-text { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text); margin-top: 8px; font-weight: 500; }
+
+.amort-card h2, .payoff-card h2 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.amort-desc { font-size: 0.82rem; color: var(--text); margin-bottom: 16px; font-weight: 500; }
+.input-group { display: flex; margin-bottom: 16px; }
+.input-wrap { display: flex; align-items: center; gap: 8px; background: var(--bg-subtle); border: 1px solid var(--border); border-right: none; border-radius: 10px 0 0 10px; padding: 0 14px; flex: 1; }
+.input-wrap:focus-within { border-color: var(--text); }
+.input-wrap .prefix { color: var(--text); font-weight: 700; font-size: 0.95rem; }
+.input-wrap input { background: transparent; border: none; padding: 12px 0; font-size: 1rem; color: var(--text); font-weight: 700; }
+.input-wrap input:focus { outline: none; }
+
+/* Remove as setinhas do input number */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
+#amortResults { display: none; }
+.amort-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.amort-item .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.amort-item .value { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+.amort-item .sub { font-size: 0.7rem; color: var(--text); font-weight: 500; margin-top: 2px; }
+
+.payoff-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+.payoff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px; margin-top: 16px; }
+.payoff-item .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.payoff-item .value { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.payoff-item .sub { font-size: 0.7rem; color: var(--text); font-weight: 500; margin-top: 2px; }
+
+.note { background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--text); border-radius: 12px; padding: 14px 16px; font-size: 0.85rem; margin-bottom: 20px; line-height: 1.6; font-weight: 500; }
+.note strong { font-weight: 800; }
+
+.table-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.table-scroll { max-height: 600px; overflow: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 750px; }
+thead { background: var(--bg-subtle); position: sticky; top: 0; z-index: 2; }
+th { text-align: right; padding: 14px 12px; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--text); border-bottom: 1px solid var(--border); white-space: nowrap; }
+th.l, td.l { text-align: left; }
+th.c, td.c { text-align: center; }
+td { padding: 12px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg-subtle); }
+
+tr.paid td { opacity: 0.6; }
+tr.paid td:nth-child(6) { text-decoration: line-through; }
+tr.paid td:nth-child(2) { font-weight: 700; }
+tr.overdue td { background: var(--bg-subtle); }
+tr.overdue td:first-child { border-left: 3px solid var(--text); padding-left: 9px; }
+tr.next td { background: var(--bg-muted); font-weight: 700; }
+tr.next td:first-child { border-left: 3px solid var(--text); padding-left: 9px; }
+
+input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--text); }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge.paid { background: var(--text); color: var(--bg); }
+.badge.overdue { background: transparent; color: var(--text); border: 1.5px solid var(--text); }
+.badge.next { background: var(--bg-muted); color: var(--text); }
+
+@media (max-width: 640px) {
+  body { padding: 20px 12px; }
+  header { flex-direction: column; }
+  .title-group h1 { font-size: 1.35rem; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .card { padding: 14px; }
+  .card-value { font-size: 1.05rem; }
+  .date-card { flex-direction: column; align-items: stretch; }
+  .date-actions { margin-top: 8px; width: 100%; }
+  .date-actions button { flex: 1; }
+  .payoff-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .payoff-item .value { font-size: 0.95rem; }
+  .amort-grid { grid-template-columns: repeat(2, 1fr); }
+  table { min-width: 100%; }
+  th, td { padding: 8px 6px; font-size: 0.75rem; }
+  th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5) { display: none; }
+  .badge { font-size: 0.6rem; padding: 3px 6px; }
+  input[type="checkbox"] { width: 16px; height: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>Simulador de Empréstimo</h1>
+      <div class="meta">
+        <span><strong>R$ 12.000,00</strong> principal</span>
+        <span><strong>2,7% a.m.</strong></span>
+        <span><strong>R$ 500,00</strong> por mês</span>
+        <span>Início <strong>01/01/2027</strong></span>
+      </div>
+    </div>
+    <button class="ghost" id="themeToggle">☀️ Tema claro</button>
+  </header>
+
+  <div class="date-card">
+    <label>
+      <span class="lbl">Data de referência</span>
+      <small>Simule datas futuras para ver saldo, parcelas vencidas e quitação antecipada naquele dia.</small>
+      <input type="date" id="simDate">
+      
+    </label>
+    <div class="date-actions">
+      <button class="ghost" id="btnToday">Hoje</button>
+      <button class="ghost" id="btnFirst">1ª parcela</button>
+      <button class="ghost" id="btnLast">Última parcela</button>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="card-label">Total a quitar</div><div class="card-value" id="cTotal">—</div></div>
+    <div class="card"><div class="card-label">Juros totais</div><div class="card-value" id="cJuros">—</div></div>
+    <div class="card"><div class="card-label">Parcelas</div><div class="card-value" id="cParcelas">—</div></div>
+    <div class="card"><div class="card-label">Pago até agora</div><div class="card-value" id="cPago">—</div></div>
+    <div class="card"><div class="card-label">Saldo devedor</div><div class="card-value" id="cSaldo">—</div></div>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-header">
+      <strong>Progresso do pagamento</strong>
+      <span id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text">
+      <span id="progressLeft">R$ 0,00 pagos</span>
+      <span id="progressRight">R$ 0,00 restantes</span>
+    </div>
+  </div>
+
+  <div class="amort-card">
+    <h2>Amortização extra</h2>
+    <p class="amort-desc">Pague um valor adicional para reduzir o principal e eliminar parcelas futuras. O empréstimo termina mais cedo, com menos juros.</p>
+    <div class="input-group">
+      <div class="input-wrap">
+        <span class="prefix">R$</span>
+        <input type="number" id="amortInput" min="0" step="100" placeholder="0">
+      </div>
+      <button class="apply-btn" id="btnApplyAmort">Aplicar</button>
+    </div>
+    <div id="amortResults"></div>
+    <button class="ghost" id="btnClearAmorts" style="margin-top: 12px; font-size: 0.75rem; padding: 6px 10px;">Limpar amortizações aplicadas</button>
+  </div>
+
+  <div class="payoff-card">
+    <h2>Quitação antecipada na data simulada</h2>
+    <div class="payoff-grid">
+      <div class="payoff-item">
+        <div class="label">Último pagamento</div>
+        <div class="value" id="poLast">—</div>
+      </div>
+      <div class="payoff-item">
+        <div class="label">Saldo devedor</div>
+        <div class="value" id="poBalance">—</div>
+      </div>
+      <div class="payoff-item">
+        <div class="label">Juros corridos</div>
+        <div class="value" id="poInterest">—</div>
+        <div class="sub" id="poDays">—</div>
+      </div>
+      <div class="payoff-item">
+        <div class="label">Total para quitar</div>
+        <div class="value" id="poTotal">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note" id="note"></div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="c">Pago</th>
+            <th class="l">#</th>
+            <th class="l">Vencimento</th>
+            <th>Juros</th>
+            <th>Amortização</th>
+            <th>Parcela</th>
+            <th>Extra</th>
+            <th>Saldo</th>
+            <th class="c">Status</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- Constantes ---
+const PRINCIPAL = 12000, RATE = 0.027, PAYMENT = 500;
+const CONTRACT_START = new Date(2027, 0, 1), MS_DAY = 86400000;
+const STORAGE_KEY = 'loan_sim_v9';
+
+// --- Utilitários ---
+const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtDate = d => d.toLocaleDateString('pt-BR');
+const toISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+function addMonths(date, months) {
+  const d = new Date(date), day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + months);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return d;
+}
+
+function debounce(fn, wait) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
+}
+
+// --- Estado ---
+let paidMonths = new Set(), amortizations = [], currentTheme = 'dark', ROWS = [], trElements = [];
+
+try {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    const data = JSON.parse(stored);
+    if (data.paid) paidMonths = new Set(data.paid);
+    if (data.amorts) amortizations = data.amorts;
+    if (data.theme) currentTheme = data.theme;
+  }
+} catch(e) {}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ paid: [...paidMonths], amorts: amortizations, theme: currentTheme }));
+  } catch(e) {}
+}
+
+// --- Elementos ---
+const $simDate = document.getElementById('simDate');
+const $amortInput = document.getElementById('amortInput');
+const $tbody = document.getElementById('tbody');
+const $note = document.getElementById('note');
+const $amortResults = document.getElementById('amortResults');
+
+// --- Cálculos ---
+function generateTable() {
+  const rows = []; let balance = PRINCIPAL, m = 0, amortIndex = 0;
+  const sortedAmorts = [...amortizations].sort((a, b) => a.date.localeCompare(b.date));
+
+  while (balance > 0.005 && m < 1200) {
+    m++;
+    const dueDate = addMonths(CONTRACT_START, m - 1), dueISO = toISO(dueDate);
+    let extra = 0;
+    
+    while (amortIndex < sortedAmorts.length && sortedAmorts[amortIndex].date <= dueISO) {
+      extra += sortedAmorts[amortIndex].amount; amortIndex++;
+    }
+
+    const interest = balance * RATE;
+    let principal = PAYMENT - interest, payment = PAYMENT;
+
+    if (principal >= balance - 0.005) {
+      principal = balance; payment = principal + interest; balance = 0;
+    } else {
+      balance -= principal;
+    }
+
+    if (extra > 0) {
+      if (extra >= balance) { extra = balance; balance = 0; }
+      else balance -= extra;
+    }
+    rows.push({ month: m, interest, principal, payment, extra, balance });
+  }
+  return rows;
+}
+
+function getPayoffResult(simBalance, simDate, extraAmount = 0) {
+  let balance = simBalance - extraAmount;
+  let lastPaid = 0;
+  while (paidMonths.has(lastPaid + 1) && lastPaid < ROWS.length) lastPaid++;
+  
+  let m = lastPaid;
+  let totalInt = 0;
+  
+  if (balance <= 0.005) return { monthIndex: lastPaid, interest: 0, endDate: simDate };
+  
+  while (balance > 0.005 && m < 1200) {
+    m++;
+    const dueDate = addMonths(CONTRACT_START, m - 1);
+    
+    let days;
+    if (m === lastPaid + 1) {
+      days = Math.max(0, Math.floor((dueDate - simDate) / MS_DAY));
+    } else {
+      const prevDueDate = addMonths(CONTRACT_START, m - 2);
+      days = Math.floor((dueDate - prevDueDate) / MS_DAY);
+    }
+    
+    const interest = balance * (Math.pow(1 + RATE, days / 30) - 1);
+    totalInt += interest;
+    balance += interest;
+    
+    if (balance <= PAYMENT) {
+      balance = 0;
+    } else {
+      balance -= PAYMENT;
+    }
+  }
+  
+  return {
+    monthIndex: m,
+    interest: totalInt,
+    endDate: m > lastPaid ? addMonths(CONTRACT_START, m - 1) : simDate
+  };
+}
+
+// --- Renderização Otimizada ---
+function renderTableStructure() {
+  ROWS = generateTable();
+  $tbody.innerHTML = '';
+  trElements = [];
+  const fragment = document.createDocumentFragment();
+
+  ROWS.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="c"><input type="checkbox" data-month="${r.month}"></td>
+      <td class="l">${r.month}</td>
+      <td class="l">${fmtDate(addMonths(CONTRACT_START, r.month - 1))}</td>
+      <td>${fmt(r.interest)}</td>
+      <td>${fmt(r.principal)}</td>
+      <td><strong>${fmt(r.payment)}</strong></td>
+      <td>${r.extra > 0 ? fmt(r.extra) : '—'}</td>
+      <td>${fmt(r.balance)}</td>
+      <td class="c status-cell"></td>
+    `;
+    trElements.push(tr);
+    fragment.appendChild(tr);
+  });
+  $tbody.appendChild(fragment);
+  updateUI();
+}
+
+function updateUI() {
+  const simDate = new Date($simDate.value + 'T00:00:00'), simISO = toISO(simDate);
+  let lastPaid = 0;
+  while (paidMonths.has(lastPaid + 1) && lastPaid < ROWS.length) lastPaid++;
+
+  const balance = lastPaid === 0 ? PRINCIPAL : ROWS[lastPaid - 1].balance;
+  const lastPaymentDate = lastPaid === 0 ? CONTRACT_START : addMonths(CONTRACT_START, lastPaid - 1);
+  
+  let days = 0;
+  let balanceAtSim = balance; // Começa com o saldo real da tabela
+
+  // Só adiciona juros corridos se a data simulada for depois do último pagamento
+  if (simDate > lastPaymentDate) {
+    days = Math.max(0, Math.floor((simDate - lastPaymentDate) / MS_DAY));
+    balanceAtSim = balance * Math.pow(1 + RATE, days / 30);
+  }
+
+  let overdueCount = 0;
+  trElements.forEach((tr, i) => {
+    const r = ROWS[i], dueISO = toISO(addMonths(CONTRACT_START, r.month - 1));
+    const isPaid = r.month <= lastPaid, isOverdue = !isPaid && dueISO < simISO;
+    const isNext = !isPaid && r.month === lastPaid + 1 && !isOverdue;
+    
+    if (isOverdue) overdueCount++;
+    
+    tr.querySelector('input').checked = isPaid;
+    tr.className = isPaid ? 'paid' : isOverdue ? 'overdue' : isNext ? 'next' : '';
+    
+    const sc = tr.querySelector('.status-cell');
+    if (isPaid) sc.innerHTML = '<span class="badge paid">Pago</span>';
+    else if (isOverdue) sc.innerHTML = '<span class="badge overdue">Vencida</span>';
+    else if (isNext) sc.innerHTML = '<span class="badge next">Próxima</span>';
+    else sc.innerHTML = '';
+  });
+
+  const TOTAL = ROWS.reduce((s, r) => s + r.payment + r.extra, 0);
+  const TOTAL_JUROS = ROWS.reduce((s, r) => s + r.interest, 0);
+  const paidValue = ROWS.filter(r => r.month <= lastPaid).reduce((s, r) => s + r.payment + r.extra, 0);
+  const interestCorridos = balanceAtSim - balance;
+
+  document.getElementById('cTotal').textContent = fmt(TOTAL);
+  document.getElementById('cJuros').textContent = fmt(TOTAL_JUROS);
+  document.getElementById('cParcelas').textContent = ROWS.length + 'x';
+  document.getElementById('cPago').textContent = fmt(paidValue);
+  document.getElementById('cSaldo').textContent = fmt(balanceAtSim);
+  
+  document.getElementById('progressCount').textContent = `${lastPaid} / ${ROWS.length}`;
+  document.getElementById('progressFill').style.width = (lastPaid / ROWS.length * 100) + '%';
+  document.getElementById('progressLeft').textContent = fmt(paidValue) + ' pagos';
+  document.getElementById('progressRight').textContent = fmt(TOTAL - paidValue) + ' restantes';
+
+  document.getElementById('poLast').textContent = lastPaid === 0 ? 'Nenhum' : fmtDate(lastPaymentDate);
+  document.getElementById('poBalance').textContent = fmt(balance);
+  document.getElementById('poInterest').textContent = fmt(interestCorridos);
+  document.getElementById('poDays').textContent = days === 0 ? 'mesmo dia' : `${days} dia${days !== 1 ? 's' : ''} de juros`;
+  document.getElementById('poTotal').textContent = balanceAtSim <= 0.005 ? 'Quitado ✓' : fmt(balanceAtSim);
+
+  if (balanceAtSim <= 0.005) {
+    $note.innerHTML = `<strong>Contrato quitado.</strong> Total pago: <strong>${fmt(paidValue)}</strong> · Juros: <strong>${fmt(TOTAL_JUROS)}</strong>.`;
+  } else if (simDate < CONTRACT_START && lastPaid === 0) {
+    $note.innerHTML = `O contrato ainda não começou (início em ${fmtDate(CONTRACT_START)}). Nada a pagar até lá. Saldo devedor: <strong>${fmt(PRINCIPAL)}</strong>.`;
+  } else if (simDate < lastPaymentDate) {
+    $note.innerHTML = `Data simulada (${fmtDate(simDate)}) é anterior ao último pagamento registrado. O saldo devedor já foi atualizado para <strong>${fmt(balance)}</strong>.`;
+  } else if (overdueCount > 0) {
+    $note.innerHTML = `<strong>${overdueCount} parcela${overdueCount > 1 ? 's' : ''} vencida${overdueCount > 1 ? 's' : ''}.</strong> Quitação em ${fmtDate(simDate)}: saldo <strong>${fmt(balance)}</strong> + juros <strong>${fmt(interestCorridos)}</strong> = <strong>${fmt(balanceAtSim)}</strong>.`;
+  } else {
+    $note.innerHTML = `Quitação em ${fmtDate(simDate)}: saldo <strong>${fmt(balance)}</strong> + juros <strong>${fmt(interestCorridos)}</strong> (${days} dia${days !== 1 ? 's' : ''}) = <strong>${fmt(balanceAtSim)}</strong>. Sem juros futuros.`;
+  }
+}
+
+function updateAmortizationPreview() {
+  const amount = parseFloat($amortInput.value) || 0;
+  if (amount <= 0) { $amortResults.style.display = 'none'; return; }
+  $amortResults.style.display = 'block';
+
+  const simDate = new Date($simDate.value + 'T00:00:00');
+  let lastPaid = 0;
+  while (paidMonths.has(lastPaid + 1) && lastPaid < ROWS.length) lastPaid++;
+  
+  const currentBalance = lastPaid === 0 ? PRINCIPAL : ROWS[lastPaid - 1].balance;
+  const lastPaymentDate = lastPaid === 0 ? CONTRACT_START : addMonths(CONTRACT_START, lastPaid - 1);
+  
+  let balanceAtSim = currentBalance;
+  if (simDate > lastPaymentDate) {
+    const days = Math.max(0, Math.floor((simDate - lastPaymentDate) / MS_DAY));
+    balanceAtSim = currentBalance * Math.pow(1 + RATE, days / 30);
+  }
+
+  if (balanceAtSim <= 0.005) {
+    $amortResults.innerHTML = '<p style="color:var(--text); font-size:0.85rem">Empréstimo já quitado. Não há saldo para amortizar.</p>';
+    return;
+  }
+
+  const baseline = getPayoffResult(balanceAtSim, simDate, 0);
+  const withAmort = getPayoffResult(balanceAtSim, simDate, amount);
+  
+  const monthsSaved = baseline.monthIndex - withAmort.monthIndex;
+  const interestSaved = baseline.interest - withAmort.interest;
+
+  $amortResults.innerHTML = `
+    <div class="amort-grid">
+      <div class="amort-item"><div class="label">Parcelas eliminadas</div><div class="value">${monthsSaved}</div><div class="sub">${monthsSaved === 1 ? 'mês a menos' : 'meses a menos'}</div></div>
+      <div class="amort-item"><div class="label">Juros economizados</div><div class="value">${fmt(interestSaved)}</div></div>
+      <div class="amort-item"><div class="label">Novo término</div><div class="value">${fmtDate(withAmort.endDate)}</div><div class="sub">antes do prazo original</div></div>
+    </div>
+  `;
+}
+
+// --- Eventos ---
+$tbody.addEventListener('change', e => {
+  if (!e.target.matches('input[type="checkbox"]')) return;
+  const m = +e.target.dataset.month;
+  if (e.target.checked) for (let i = 1; i <= m; i++) paidMonths.add(i);
+  else for (let i = m; i <= ROWS.length; i++) paidMonths.delete(i);
+  save();
+  updateUI();
+});
+
+$simDate.addEventListener('change', updateUI);
+$amortInput.addEventListener('input', debounce(updateAmortizationPreview, 250));
+
+document.getElementById('btnToday').addEventListener('click', () => { $simDate.value = toISO(new Date()); updateUI(); });
+document.getElementById('btnFirst').addEventListener('click', () => { $simDate.value = toISO(addMonths(CONTRACT_START, 0)); updateUI(); });
+document.getElementById('btnLast').addEventListener('click', () => { $simDate.value = toISO(addMonths(CONTRACT_START, ROWS.length - 1)); updateUI(); });
+
+document.getElementById('btnApplyAmort').addEventListener('click', () => {
+  const amount = parseFloat($amortInput.value);
+  if (!amount || amount <= 0) return;
+
+  amortizations.push({ date: $simDate.value, amount });
+  amortizations.sort((a, b) => a.date.localeCompare(b.date));
+  
+  $amortInput.value = '';
+  $amortResults.style.display = 'none';
+  save();
+  renderTableStructure();
+});
+
+document.getElementById('btnClearAmorts').addEventListener('click', () => {
+  if (confirm('Tem certeza que deseja limpar todas as amortizações aplicadas?')) {
+    amortizations = [];
+    save();
+    renderTableStructure();
+  }
+});
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  document.getElementById('themeToggle').textContent = currentTheme === 'dark' ? '☀️ Tema claro' : '🌙 Tema escuro';
+  save();
+});
+
+// --- Init ---
+$simDate.value = toISO(new Date());
+document.documentElement.setAttribute('data-theme', currentTheme);
+document.getElementById('themeToggle').textContent = currentTheme === 'dark' ? '☀️ Tema claro' : '🌙 Tema escuro';
+renderTableStructure();
+</script>
+</body>
+</html>
